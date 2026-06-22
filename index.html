@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>2D Gun Game</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #111;
+    }
+
+    canvas {
+        display: block;
+        margin: auto;
+        background: #222;
+        border: 3px solid white;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="900" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const player = {
+    x: 100,
+    y: 250,
+    width: 40,
+    height: 40,
+    speed: 5
+};
+
+let bullets = [];
+let enemies = [];
+let score = 0;
+let gameOver = false;
+
+const keys = {};
+
+document.addEventListener("keydown", e => {
+    keys[e.key] = true;
+
+    if (e.code === "Space" && !gameOver) {
+        bullets.push({
+            x: player.x + player.width,
+            y: player.y + player.height / 2 - 3,
+            width: 12,
+            height: 6,
+            speed: 10
+        });
+    }
+
+    if (gameOver && e.key === "r") {
+        restartGame();
+    }
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.key] = false;
+});
+
+function spawnEnemy() {
+    enemies.push({
+        x: canvas.width,
+        y: Math.random() * (canvas.height - 40),
+        width: 40,
+        height: 40,
+        speed: 2 + Math.random() * 3
+    });
+}
+
+setInterval(() => {
+    if (!gameOver) spawnEnemy();
+}, 1000);
+
+function collision(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function update() {
+    if (gameOver) return;
+
+    if (keys["ArrowUp"] || keys["w"]) player.y -= player.speed;
+    if (keys["ArrowDown"] || keys["s"]) player.y += player.speed;
+    if (keys["ArrowLeft"] || keys["a"]) player.x -= player.speed;
+    if (keys["ArrowRight"] || keys["d"]) player.x += player.speed;
+
+    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+    player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+
+    bullets.forEach((bullet, i) => {
+        bullet.x += bullet.speed;
+
+        if (bullet.x > canvas.width) {
+            bullets.splice(i, 1);
+        }
+    });
+
+    enemies.forEach((enemy, ei) => {
+        enemy.x -= enemy.speed;
+
+        if (enemy.x < 0) {
+            gameOver = true;
+        }
+
+        if (collision(player, enemy)) {
+            gameOver = true;
+        }
+
+        bullets.forEach((bullet, bi) => {
+            if (collision(bullet, enemy)) {
+                bullets.splice(bi, 1);
+                enemies.splice(ei, 1);
+                score++;
+            }
+        });
+    });
+}
+
+function drawPlayer() {
+    ctx.fillStyle = "lime";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(
+        player.x + player.width,
+        player.y + player.height / 2 - 3,
+        20,
+        6
+    );
+}
+
+function drawBullets() {
+    ctx.fillStyle = "orange";
+    bullets.forEach(b => {
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+    });
+}
+
+function drawEnemies() {
+    ctx.fillStyle = "red";
+    enemies.forEach(e => {
+        ctx.fillRect(e.x, e.y, e.width, e.height);
+    });
+}
+
+function drawUI() {
+    ctx.fillStyle = "white";
+    ctx.font = "24px Arial";
+    ctx.fillText("Score: " + score, 20, 35);
+
+    if (gameOver) {
+        ctx.fillStyle = "white";
+        ctx.font = "50px Arial";
+        ctx.fillText("GAME OVER", 280, 220);
+
+        ctx.font = "25px Arial";
+        ctx.fillText("Press R to Restart", 330, 270);
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawPlayer();
+    drawBullets();
+    drawEnemies();
+    drawUI();
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function restartGame() {
+    score = 0;
+    bullets = [];
+    enemies = [];
+    player.x = 100;
+    player.y = 250;
+    gameOver = false;
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
